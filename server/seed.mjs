@@ -17,15 +17,10 @@ export const ROLES = [
   'Editor',
 ];
 
+// System profiles: they author seed content and cannot sign in. Everyone else signs in with Supabase Auth.
 export const users = [
-  { id: 'kem-clinician', name: 'Anika Rao', roles: ['Clinician', 'Dermatologist'], institution: 'KEM Hospital, Mumbai', region: 'India' },
-  { id: 'nu-fellow', name: 'Jordan Lee', roles: ['Dermatopathology fellow'], institution: 'Northwestern University', region: 'United States' },
-  { id: 'nu-attending', name: 'Maria Okafor', roles: ['Dermatopathology attending', 'Editor'], institution: 'Northwestern University', region: 'United States' },
-  { id: 'rdtc-resident', name: 'Baraka Mushi', roles: ['Dermatology resident'], institution: 'Regional Dermatology Training Centre, Moshi', region: 'Tanzania' },
-  { id: 'nu-student', name: 'Sam Patel', roles: ['Medical student'], institution: 'Northwestern University', region: 'United States' },
-  { id: 'lima-clinician', name: 'Lucía Paredes', roles: ['Clinician'], institution: 'Cayetano Heredia Hospital, Lima', region: 'Peru' },
-  { id: 'taipei-clinician', name: 'Wei-Lin Chen', roles: ['Dermatologist'], institution: 'National Taiwan University Hospital, Taipei', region: 'Taiwan' },
-  { id: 'mgh-resident', name: 'Alex Romero', roles: ['Dermatology resident'], institution: 'Massachusetts General Hospital, Boston', region: 'United States' },
+  { id: 'gorgas-course', name: 'Gorgas Course 2026', roles: ['Editor'], institution: 'UAB / Universidad Peruana Cayetano Heredia', region: 'Peru', system: true },
+  { id: 'gdex-team', name: 'GDEx team', roles: ['Editor'], institution: 'Global Dermatology Exchange', region: '', system: true },
 ].map((u) => ({ ...u, createdAt: daysAgo(90) }));
 
 export const rewards = [
@@ -106,7 +101,7 @@ const G_IMAGES = {
 export const cases = [
   // ---------- Gorgas Course 2026 (practice cases, answers hidden until you submit) ----------
   {
-    ...base('nu-attending'), ...gorgas(1),
+    ...base('gorgas-course'), ...gorgas(1),
     id: 'g1',
     ...G_IMAGES[1],
     site: 'Cayetano Heredia Hospital, Lima', region: 'Peru',
@@ -121,10 +116,10 @@ export const cases = [
     question: 'What is the diagnosis, and which complications need monitoring?',
     colors: { clin: '#b49aa6', he: '#a7a3cf' },
     createdAt: daysAgo(70),
-    verified: { diagnosis: 'Viscerocutaneous loxoscelism', teachingPoint: 'A painful livedoid or violaceous bullous plaque with hemolysis and kidney injury suggests systemic loxoscelism from a Loxosceles bite.', by: 'nu-attending', at: daysAgo(70) },
+    verified: { diagnosis: 'Viscerocutaneous loxoscelism', teachingPoint: 'A painful livedoid or violaceous bullous plaque with hemolysis and kidney injury suggests systemic loxoscelism from a Loxosceles bite.', by: 'gorgas-course', at: daysAgo(70) },
   },
   {
-    ...base('nu-attending'), ...gorgas(2),
+    ...base('gorgas-course'), ...gorgas(2),
     id: 'g2',
     ...G_IMAGES[2],
     site: 'Cayetano Heredia Hospital, Lima', region: 'Peru',
@@ -139,10 +134,10 @@ export const cases = [
     question: 'What explains the nasal and palatal destruction, and what does the biopsy show?',
     colors: { clin: '#bfa597', he: '#b4a0d3' },
     createdAt: daysAgo(63),
-    verified: { diagnosis: 'Mucosal leishmaniasis', teachingPoint: 'Most mucosal leishmaniasis follows earlier cutaneous disease: ask about jungle travel and look for an old atrophic scar. Biopsy can show amastigotes within a mixed infiltrate.', by: 'nu-attending', at: daysAgo(63) },
+    verified: { diagnosis: 'Mucosal leishmaniasis', teachingPoint: 'Most mucosal leishmaniasis follows earlier cutaneous disease: ask about jungle travel and look for an old atrophic scar. Biopsy can show amastigotes within a mixed infiltrate.', by: 'gorgas-course', at: daysAgo(63) },
   },
   {
-    ...base('nu-attending'), ...gorgas(3),
+    ...base('gorgas-course'), ...gorgas(3),
     id: 'g3',
     ...G_IMAGES[3],
     site: 'Cayetano Heredia Hospital, Lima', region: 'Peru',
@@ -157,10 +152,10 @@ export const cases = [
     question: 'Which organism fits the skin, nodal and biliary findings?',
     colors: { clin: '#c7ab9b', he: '#a89dd0' },
     createdAt: daysAgo(56),
-    verified: { diagnosis: 'Paracoccidioidomycosis (subacute form)', teachingPoint: 'Large yeasts with multiple narrow-based buds (“pilot’s wheel”) point to Paracoccidioides; corticosteroids can unmask disseminated disease.', by: 'nu-attending', at: daysAgo(56) },
+    verified: { diagnosis: 'Paracoccidioidomycosis (subacute form)', teachingPoint: 'Large yeasts with multiple narrow-based buds (“pilot’s wheel”) point to Paracoccidioides; corticosteroids can unmask disseminated disease.', by: 'gorgas-course', at: daysAgo(56) },
   },
   {
-    ...base('nu-attending'), ...gorgas(6),
+    ...base('gorgas-course'), ...gorgas(6),
     id: 'g6',
     ...G_IMAGES[6],
     site: 'Cayetano Heredia Hospital, Lima', region: 'Peru',
@@ -175,10 +170,10 @@ export const cases = [
     question: 'What does the punch biopsy show, and what is the diagnosis?',
     colors: { clin: '#bca092', he: '#b2a6d8' },
     createdAt: daysAgo(35),
-    verified: { diagnosis: 'Lepromatous leprosy', teachingPoint: 'Sheets of vacuolated histiocytes packed with bacilli on Fite-Faraco, with nerve thickening and sensory loss, confirm lepromatous leprosy.', by: 'nu-attending', at: daysAgo(35) },
+    verified: { diagnosis: 'Lepromatous leprosy', teachingPoint: 'Sheets of vacuolated histiocytes packed with bacilli on Fite-Faraco, with nerve thickening and sensory loss, confirm lepromatous leprosy.', by: 'gorgas-course', at: daysAgo(35) },
   },
   {
-    ...base('nu-attending'), ...gorgas(7),
+    ...base('gorgas-course'), ...gorgas(7),
     id: 'g7',
     ...G_IMAGES[7],
     site: 'Cayetano Heredia Hospital, Lima', region: 'Peru',
@@ -194,10 +189,10 @@ export const cases = [
     question: 'Which test confirms the diagnosis?',
     colors: { clin: '#c4a99c', he: '#a99acb' },
     createdAt: daysAgo(28),
-    verified: { diagnosis: 'Lymphocutaneous sporotrichosis', teachingPoint: 'Nodules in a line along lymphatics after minor trauma suggest sporotrichosis; organisms are sparse in tissue, so send fungal culture.', by: 'nu-attending', at: daysAgo(28) },
+    verified: { diagnosis: 'Lymphocutaneous sporotrichosis', teachingPoint: 'Nodules in a line along lymphatics after minor trauma suggest sporotrichosis; organisms are sparse in tissue, so send fungal culture.', by: 'gorgas-course', at: daysAgo(28) },
   },
   {
-    ...base('nu-attending'), ...gorgas(8),
+    ...base('gorgas-course'), ...gorgas(8),
     id: 'g8',
     ...G_IMAGES[8],
     site: 'Cayetano Heredia Hospital, Lima', region: 'Peru',
@@ -212,58 +207,34 @@ export const cases = [
     question: 'What do the biopsy and repeat serology show?',
     colors: { clin: '#b7988b', he: '#bcaedb' },
     createdAt: daysAgo(21),
-    verified: { diagnosis: 'Secondary syphilis', teachingPoint: 'Plasma cells with a psoriasiform or lichenoid pattern should prompt syphilis serology; a negative RPR can be a prozone effect.', by: 'nu-attending', at: daysAgo(21) },
+    verified: { diagnosis: 'Secondary syphilis', teachingPoint: 'Plasma cells with a psoriasiform or lichenoid pattern should prompt syphilis serology; a negative RPR can be a prozone effect.', by: 'gorgas-course', at: daysAgo(21) },
   },
 ];
 
-export const ledger = users.map((u) => ({
-  id: `seed-${u.id}`,
-  userId: u.id,
-  amount: u.roles.includes('Dermatopathology attending') ? 120 : 42,
-  reason: 'Starting balance',
-  caseId: null,
-  at: daysAgo(60),
-}));
+export const ledger = [];
 
 // ---------- Community forum ----------
 export const FORUM_TOPICS = ['Case discussion', 'Question', 'Resources', 'Events', 'General'];
 
-const comment = (n, authorId, body, d) => ({ id: `fc-seed-${n}`, authorId, body, createdAt: daysAgo(d) });
-
 export const posts = [
   {
-    id: 'fp-seed-1',
-    authorId: 'lima-clinician',
-    topic: 'Question',
+    id: 'fp-welcome',
+    authorId: 'gdex-team',
+    topic: 'General',
     caseId: null,
-    title: 'Sporotrichosis vs. leishmaniasis when the nodules follow the lymphatics',
-    body: 'In our highland clinics both present with a nodular lymphangitic pattern after minor trauma. Apart from culture, which features help you lean one way at the first visit? We often wait weeks for culture results.',
-    createdAt: daysAgo(6),
-    comments: [
-      comment(1, 'nu-attending', 'History of the injury helps: plant or fish trauma for sporotrichosis, an ulcer with raised borders and a sand-fly exposure for leishmaniasis. On biopsy, look for the asteroid body; amastigotes are usually easy to find in early leishmaniasis.', 5),
-      comment(2, 'rdtc-resident', 'We do a smear from the ulcer edge with Giemsa the same day. It is cheap and positive surprisingly often.', 4),
-    ],
+    title: 'Welcome to the GDEx forum',
+    body: 'Use the forum to ask questions, share teaching resources and discuss cases with colleagues at partner sites. Please keep posts de-identified: no names, dates of birth, record numbers or identifiable photos. If you discuss a practice case, link it so others get a spoiler warning.',
+    createdAt: daysAgo(3),
+    comments: [],
   },
   {
-    id: 'fp-seed-2',
-    authorId: 'nu-attending',
+    id: 'fp-grand-rounds',
+    authorId: 'gdex-team',
     topic: 'Events',
     caseId: null,
     title: 'Global grand rounds: first Thursday of each month',
-    body: 'We will present two community cases each month over video. Submit a case and mark it for grand rounds, or reply here with topics you would like covered.',
-    createdAt: daysAgo(3),
-    comments: [
-      comment(3, 'kem-clinician', 'Could we do one session on pigmentary disorders in darker skin types? Happy to bring cases from Mumbai.', 2),
-    ],
-  },
-  {
-    id: 'fp-seed-3',
-    authorId: 'nu-student',
-    topic: 'Resources',
-    caseId: null,
-    title: 'Free resources for learning Fite and other special stains?',
-    body: 'I am a second-year student starting a dermatopathology elective. Are there free atlases or videos you recommend for special stains?',
-    createdAt: daysAgo(1),
+    body: 'We will present community cases each month over video. Submit a case, or reply here with topics you would like covered.',
+    createdAt: daysAgo(2),
     comments: [],
   },
 ];

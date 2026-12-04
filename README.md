@@ -3,7 +3,8 @@
 Web and mobile apps for sharing de-identified dermatology and dermatopathology cases between partner sites: browse and filter the case library, submit cases, review them, practice on verified teaching cases, and earn tokens toward rewards.
 
 ```
-server/   Node API (no dependencies) + JSON file store in server/data, uploads in server/uploads
+server/   Node API (no dependencies): rules, Supabase sign-in checks, data in Supabase (or server/data offline)
+supabase/ Database schema and setup steps for Supabase
 web/      React + Vite + React Router web app
 mobile/   Expo (SDK 58) + Expo Router app for iOS and Android
 ```
@@ -17,6 +18,10 @@ Node 20 or newer. This Mac's system Node is v17, so Node 22 was installed to `~/
 ```bash
 export PATH="$HOME/.local/share/node22/bin:$PATH"
 ```
+
+## Supabase (database and sign-in)
+
+Sign-in and data use [Supabase](https://supabase.com). Follow [supabase/SETUP.md](supabase/SETUP.md) once: it covers the `.env` file (copy [.env.example](.env.example)), creating the tables, and the email templates for sign-in codes. Without `SUPABASE_SECRET_KEY` the server keeps data in `server/data/db.json`, but sign-in always needs `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
 
 ## Run
 
@@ -37,11 +42,11 @@ npm run mobile
 - Web: http://localhost:5173
 - Mobile: scan the QR code with the **Expo Go** app (phone on the same Wi-Fi as this Mac), or press `w` for a browser preview. The app finds the API at `http://<this Mac's LAN IP>:4000` on its own. Set `EXPO_PUBLIC_API_URL` to point it somewhere else.
 
-`npm run reset-data` (with the server stopped) restores the sample data.
+`npm run reset-data` (with the server stopped) resets the local `server/data` file; it does not touch Supabase.
 
 ## Trying the flow
 
-There are no passwords yet. On first open you create a profile (name, one or more roles, institution, country) or pick an existing sample profile.
+Sign in with a one-time code sent to your email, or with an email and password (with a forgot-password code). New accounts then create a profile (name, one or more roles, institution, country). Editor and Dermatopathology attending permissions only take effect for emails listed in `GDEX_STAFF_EMAILS` in `.env`.
 
 1. A **Clinician** submits a case. It waits in *Editor check*.
 2. An **Editor** or **Dermatopathology attending** accepts it (submitter +5). An attending can later verify the diagnosis (+5 for the attending, +2 for each reviewer whose diagnosis matches) and send it to grand rounds (submitter +2).
@@ -68,4 +73,4 @@ These images are for this pilot only: get UPCH / Gorgas Course permission before
 
 ## Not done yet
 
-Real sign-in, a production database and image storage, push notifications, and app-store builds (`npx eas-cli build` from `mobile/`). Uploaded images are not scanned for identifying details: the de-identification checklist relies on the submitter.
+A real email service for sign-in codes (Supabase SMTP settings), a business associate agreement before any patient data, push notifications, and app-store builds (`npx eas-cli build` from `mobile/`). Uploaded images are not scanned for identifying details: the de-identification checklist relies on the submitter.

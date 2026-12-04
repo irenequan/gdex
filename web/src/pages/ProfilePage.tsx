@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, initials, TOKENS, type Reward } from '../api'
+import { api, initials, TOKENS, type Reward, STAFF_ROLES } from '../api'
 import ProfileForm from '../components/ProfileForm'
 import { useSession } from '../session'
 
@@ -54,6 +54,10 @@ export default function ProfilePage() {
               <div className="stack" style={{ gap: 8 }}>
                 <span style={{ fontSize: 16 }}>{me.institution}{me.region ? ` · ${me.region}` : ''}</span>
                 <div className="role-chips">{me.roles.map((r) => <span key={r} className="role-chip">{r}</span>)}</div>
+                <span className="muted" style={{ fontSize: 14 }}>Signed in as {me.email}</span>
+                {me.roles.some((r) => STAFF_ROLES.includes(r)) && !me.staff && (
+                  <span className="muted" style={{ fontSize: 13 }}>Editor and attending permissions are pending approval by the GDEx team.</span>
+                )}
               </div>
             </div>
           )}

@@ -1,3 +1,5 @@
+import { accessToken } from './supabase'
+
 export type Status = 'pending' | 'open' | 'verified' | 'teaching'
 
 export interface User {
@@ -14,6 +16,8 @@ export interface User {
 export interface LedgerEntry { id: string; amount: number; reason: string; caseId: string | null; at: string }
 
 export interface Me extends User {
+  email: string
+  staff: boolean
   stats: { submitted: number; reviews: number; matched: number; scored: number }
   ledger: LedgerEntry[]
 }
@@ -102,14 +106,15 @@ export const ROLES = [
   'Dermatopathology attending', 'Dermatologist', 'Pathologist', 'Clinician', 'Editor',
 ]
 
-const USER_KEY = 'dpx.userId'
-export const getUserId = () => localStorage.getItem(USER_KEY)
-export const setUserId = (id: string | null) => (id ? localStorage.setItem(USER_KEY, id) : localStorage.removeItem(USER_KEY))
+/** Roles that only take effect once the GDEx team approves them (GDEX_STAFF_EMAILS on the server). */
+export const STAFF_ROLES = ['Dermatopathology attending', 'Editor']
+
+export type ApiError = Error & { status?: number; needsProfile?: boolean; email?: string }
 
 async function request<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  const uid = getUserId()
-  if (uid) headers['X-User-Id'] = uid
+  const token = await accessToken().catch(() => null)
+  if (token) headers.Authorization = `Bearer ${token}`
   const res = await fetch(path, {
     method: init?.method ?? 'GET',
     headers,
@@ -117,9 +122,7 @@ async function request<T>(path: string, init?: { method?: string; body?: unknown
   })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
-    const err = new Error(data.error ?? `Request failed (${res.status})`) as Error & { status?: number }
-    err.status = res.status
-    throw err
+    throw Object.assign(new Error(data.error ?? `Request failed (${res.status})`), { status: res.status, needsProfile: data.needsProfile, email: data.email }) as ApiError
   }
   return data as T
 }
@@ -142,7 +145,6 @@ export interface ForumList { topics: string[]; counts: Record<string, number>; t
 export interface NewPost { title: string; body: string; topic: string; caseId?: string }
 
 export const api = {
-  users: () => request<User[]>('/api/users'),
   register: (p: ProfileInput) => request<User>('/api/users', { method: 'POST', body: p }),
   me: () => request<Me>('/api/me'),
   updateMe: (p: ProfileInput) => request<User>('/api/me', { method: 'POST', body: p }),

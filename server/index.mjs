@@ -1,4 +1,6 @@
-// GDEx API: a small Node server with a JSON file store.
+// GDEx API: a small Node server. Sign-in is Supabase Auth; data lives in Supabase Postgres
+// (or a local JSON file when no Supabase secret key is set). Settings come from the .env file
+// in the project root; see .env.example.
 // Run: node server/index.mjs   (PORT defaults to 4000)
 import http from 'node:http';
 import fs from 'node:fs';
@@ -6,6 +8,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import * as seed from './seed.mjs';
+import { localStore, supabaseStore } from './store.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, 'data');
@@ -14,7 +17,17 @@ const UPLOAD_DIR = path.join(__dirname, 'uploads');
 const SAMPLE_DIR = path.join(__dirname, 'samples');
 const PORT = Number(process.env.PORT || 4000);
 const MAX_BODY = 30 * 1024 * 1024;
-const DB_VERSION = 2;
+const DB_VERSION = 3;
+
+// ---------- settings (.env in the project root) ----------
+const ENV_FILE = path.join(__dirname, '..', '.env');
+if (fs.existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
+const SUPABASE_URL = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+const SUPABASE_PUBLISHABLE_KEY = (process.env.SUPABASE_PUBLISHABLE_KEY || '').trim();
+const SUPABASE_SECRET_KEY = (process.env.SUPABASE_SECRET_KEY || '').trim();
+// Emails allowed to use Editor / Dermatopathology attending permissions (comma-separated).
+const STAFF_EMAILS = new Set((process.env.GDEX_STAFF_EMAILS || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean));
+if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) console.warn('! SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY missing in .env: nobody can sign in.');
 
 export const TOKENS = { caseAccepted: 5, review: 3, practice: 1, match: 2, verify: 5, grandRounds: 2, daily: 2, streakWeek: 5 };
 
@@ -22,10 +35,17 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 function freshDb() {
-  return JSON.parse(JSON.stringify({ version: DB_VERSION, users: seed.users, cases: seed.cases, ledger: seed.ledger, redemptions: [], reveals: [], dailies: [], posts: seed.posts }));
+  return JSON.parse(JSON.stringify({ version: DB_VERSION, users: seed.users, cases: seed.cases, ledger: seed.ledger, redemptions: [], reveals: [], dailies: [], dailyPins: {}, posts: seed.posts }));
 }
-let db = fs.existsSync(DB_FILE) ? JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) : freshDb();
-if (db.version !== DB_VERSION) db = freshDb();
+const store = SUPABASE_URL && SUPABASE_SECRET_KEY ? supabaseStore({ url: SUPABASE_URL, secretKey: SUPABASE_SECRET_KEY }) : localStore(DB_FILE);
+let db = await store.load();
+if (!db) console.log(`Empty ${store.kind} database: loading the Gorgas sample cases.`);
+if (!db || (store.kind === 'local' && db.version !== DB_VERSION)) {
+  if (db && store.kind === 'local') fs.copyFileSync(DB_FILE, path.join(DATA_DIR, `db.v${db.version ?? 1}.backup.json`));
+  db = freshDb();
+}
+db.version = DB_VERSION;
+for (const k of ['users', 'cases', 'ledger', 'redemptions', 'reveals', 'dailies', 'posts']) db[k] ??= [];
 if (!db.dailies) db.dailies = [];
 if (!db.dailyPins) db.dailyPins = {};
 if (!db.posts) db.posts = JSON.parse(JSON.stringify(seed.posts));
@@ -43,8 +63,17 @@ for (const sc of seed.cases) {
     Object.assign(c, { clinicalImages: sc.clinicalImages, histoImages: sc.histoImages, captions: sc.captions, imageCredit: sc.imageCredit, distribution: sc.distribution });
   }
 }
-const save = () => fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2));
-save();
+// save() marks the data as changed; the request handler writes it out (flush) before replying.
+let dirty = true;
+let writing = Promise.resolve();
+const save = () => { dirty = true; };
+function flush() {
+  if (!dirty) return writing;
+  dirty = false;
+  writing = writing.catch(() => {}).then(() => store.persist(db));
+  return writing;
+}
+await flush();
 
 // ---------- helpers ----------
 const id = (p) => `${p}-${crypto.randomBytes(5).toString('hex')}`;
@@ -52,8 +81,11 @@ const balance = (userId) => db.ledger.filter((l) => l.userId === userId).reduce(
 const award = (userId, amount, reason, caseId) =>
   db.ledger.push({ id: id('l'), userId, amount, reason, caseId: caseId ?? null, at: new Date().toISOString() });
 const userById = (uid) => db.users.find((u) => u.id === uid);
-const isAttending = (u) => !!u?.roles.includes('Dermatopathology attending');
-const isEditor = (u) => isAttending(u) || !!u?.roles.includes('Editor');
+// Editor and attending permissions need the role on the profile AND approval (GDEX_STAFF_EMAILS),
+// so nobody can grant themselves the power to accept or verify cases.
+const isStaff = (u) => !!u && (!!u.system || STAFF_EMAILS.has(String(u.email || '').toLowerCase()));
+const isAttending = (u) => isStaff(u) && !!u?.roles.includes('Dermatopathology attending');
+const isEditor = (u) => isAttending(u) || (isStaff(u) && !!u?.roles.includes('Editor'));
 const publicUser = (u) => u && {
   id: u.id, name: u.name, roles: u.roles, institution: u.institution, region: u.region,
   tokens: balance(u.id), canVerify: isAttending(u), canAccept: isEditor(u),
@@ -70,7 +102,8 @@ class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 const need = (cond, status, msg) => { if (!cond) throw new HttpError(status, msg); };
-const needMe = (me) => need(me, 401, 'Create a profile to continue');
+const needAuth = (auth) => need(auth, 401, 'Sign in to continue');
+const needMe = (me, auth) => { needAuth(auth); need(me, 403, 'Create your profile to continue'); };
 
 const cleanList = (v) => (Array.isArray(v) ? v.map((x) => String(x).trim()).filter(Boolean) : []);
 function validateProfile(b) {
@@ -123,16 +156,6 @@ function recordDaily(c, me, matched) {
   award(me.id, TOKENS.daily, 'Case of the day', c.id);
   const streak = streakOf(me.id);
   if (streak > 0 && streak % 7 === 0) award(me.id, TOKENS.streakWeek, `${streak}-day streak`, c.id);
-}
-// Sample history so the leaderboard isn't empty on a fresh install.
-if (!db.dailies.length) {
-  for (const [userId, days] of [['nu-attending', 12], ['lima-clinician', 8], ['rdtc-resident', 5], ['kem-clinician', 3]]) {
-    for (let i = 1; i <= days; i++) {
-      const date = dayKey(Date.now() - i * DAY);
-      db.dailies.push({ userId, date, caseId: dailyCaseFor(date)?.id ?? null, matched: i % 3 !== 0, at: `${date}T12:00:00.000Z` });
-    }
-  }
-  save();
 }
 
 // ---------- case views ----------
@@ -220,29 +243,33 @@ const route = (method, pattern, handler) => {
 route('GET', '/api/health', () => ({ ok: true }));
 route('GET', '/api/config', () => ({ tokens: TOKENS, roles: seed.ROLES }));
 route('GET', '/api/rewards', () => seed.rewards);
-route('GET', '/api/users', () => db.users.map(publicUser));
+route('GET', '/api/config/public', () => ({ supabaseUrl: SUPABASE_URL, supabasePublishableKey: SUPABASE_PUBLISHABLE_KEY, store: store.kind }));
 
-route('POST', '/api/users', ({ body }) => {
+// Create the profile for the signed-in Supabase user (one per account).
+route('POST', '/api/users', ({ body, auth }) => {
+  needAuth(auth);
+  need(!userById(auth.id), 409, 'You already have a profile');
   const p = validateProfile(body);
-  const u = { id: id('u'), ...p, createdAt: new Date().toISOString() };
+  const u = { id: auth.id, email: auth.email, ...p, createdAt: new Date().toISOString() };
   db.users.push(u);
   save();
   return publicUser(u);
 });
 
-route('GET', '/api/me', ({ me }) => {
-  needMe(me);
-  return { ...publicUser(me), stats: profileStats(me), ledger: db.ledger.filter((l) => l.userId === me.id).reverse() };
+route('GET', '/api/me', ({ me, auth }) => {
+  needAuth(auth);
+  if (!me) throw Object.assign(new HttpError(404, 'Create your profile to continue'), { extra: { needsProfile: true, email: auth.email } });
+  return { ...publicUser(me), email: me.email, staff: isStaff(me), stats: profileStats(me), ledger: db.ledger.filter((l) => l.userId === me.id).reverse() };
 });
 
-route('POST', '/api/me', ({ me, body }) => {
-  needMe(me);
+route('POST', '/api/me', ({ me, body, auth }) => {
+  needMe(me, auth);
   Object.assign(me, validateProfile(body));
   save();
   return publicUser(me);
 });
 
-route('GET', '/api/cases', ({ query, me }) => {
+route('GET', '/api/cases', ({ query, me, auth }) => {
   const visible = db.cases.filter((c) => c.status !== 'pending' || c.submitterId === me?.id || isEditor(me));
 
   // Facet options come from all visible cases, with counts.
@@ -286,8 +313,8 @@ route('GET', '/api/cases', ({ query, me }) => {
   };
 });
 
-route('GET', '/api/review-queue', ({ me }) => {
-  needMe(me);
+route('GET', '/api/review-queue', ({ me, auth }) => {
+  needMe(me, auth);
   const untouched = (c) => c.submitterId !== me.id && !c.reviews.some((r) => r.userId === me.id) && !revealed(c, me);
   const byAge = (a, b) => a.createdAt.localeCompare(b.createdAt);
   return {
@@ -297,8 +324,8 @@ route('GET', '/api/review-queue', ({ me }) => {
   };
 });
 
-route('GET', '/api/daily', ({ me }) => {
-  needMe(me);
+route('GET', '/api/daily', ({ me, auth }) => {
+  needMe(me, auth);
   const date = dayKey();
   const c = dailyCaseFor(date);
   need(c, 404, 'No case of the day yet');
@@ -330,8 +357,8 @@ route('GET', '/api/daily', ({ me }) => {
 });
 
 // Editors can pin a verified or teaching case as the case of the day (today by default).
-route('POST', '/api/daily', ({ me, body }) => {
-  needMe(me);
+route('POST', '/api/daily', ({ me, body, auth }) => {
+  needMe(me, auth);
   need(isEditor(me), 403, 'Only editors can choose the case of the day');
   const c = db.cases.find((x) => x.id === body?.caseId);
   need(c, 404, 'Case not found');
@@ -342,14 +369,14 @@ route('POST', '/api/daily', ({ me, body }) => {
   return { date, caseId: c.id };
 });
 
-route('GET', '/api/cases/:id', ({ params, me }) => {
+route('GET', '/api/cases/:id', ({ params, me, auth }) => {
   const c = db.cases.find((x) => x.id === params.id);
   need(c, 404, 'Case not found');
   return caseDetail(c, me);
 });
 
-route('POST', '/api/cases', ({ body, me }) => {
-  needMe(me);
+route('POST', '/api/cases', ({ body, me, auth }) => {
+  needMe(me, auth);
   const b = body || {};
   need(String(b.title || '').trim(), 400, 'Add a short case title');
   need(String(b.history || '').trim(), 400, 'Add the clinical history');
@@ -376,8 +403,8 @@ route('POST', '/api/cases', ({ body, me }) => {
   return caseDetail(c, me);
 });
 
-route('POST', '/api/cases/:id/accept', ({ params, me }) => {
-  needMe(me);
+route('POST', '/api/cases/:id/accept', ({ params, me, auth }) => {
+  needMe(me, auth);
   need(isEditor(me), 403, 'Only an editor or attending can accept cases');
   const c = db.cases.find((x) => x.id === params.id);
   need(c, 404, 'Case not found');
@@ -388,8 +415,8 @@ route('POST', '/api/cases/:id/accept', ({ params, me }) => {
   return caseDetail(c, me);
 });
 
-route('POST', '/api/cases/:id/reviews', ({ params, me, body }) => {
-  needMe(me);
+route('POST', '/api/cases/:id/reviews', ({ params, me, body, auth }) => {
+  needMe(me, auth);
   const c = db.cases.find((x) => x.id === params.id);
   need(c, 404, 'Case not found');
   need(c.status === 'open' || isPractice(c), 400, 'This case is not open for review yet');
@@ -421,8 +448,8 @@ route('POST', '/api/cases/:id/reviews', ({ params, me, body }) => {
   return caseDetail(c, me);
 });
 
-route('POST', '/api/cases/:id/reveal', ({ params, me }) => {
-  needMe(me);
+route('POST', '/api/cases/:id/reveal', ({ params, me, auth }) => {
+  needMe(me, auth);
   const c = db.cases.find((x) => x.id === params.id);
   need(c, 404, 'Case not found');
   need(isPractice(c), 400, 'This case has no verified answer yet');
@@ -431,8 +458,8 @@ route('POST', '/api/cases/:id/reveal', ({ params, me }) => {
   return caseDetail(c, me);
 });
 
-route('POST', '/api/cases/:id/verify', ({ params, me, body }) => {
-  needMe(me);
+route('POST', '/api/cases/:id/verify', ({ params, me, body, auth }) => {
+  needMe(me, auth);
   need(isAttending(me), 403, 'Only an attending can verify a case');
   const c = db.cases.find((x) => x.id === params.id);
   need(c, 404, 'Case not found');
@@ -449,8 +476,8 @@ route('POST', '/api/cases/:id/verify', ({ params, me, body }) => {
   return caseDetail(c, me);
 });
 
-route('POST', '/api/cases/:id/grand-rounds', ({ params, me }) => {
-  needMe(me);
+route('POST', '/api/cases/:id/grand-rounds', ({ params, me, auth }) => {
+  needMe(me, auth);
   need(isAttending(me), 403, 'Only an attending can pick grand rounds cases');
   const c = db.cases.find((x) => x.id === params.id);
   need(c, 404, 'Case not found');
@@ -461,8 +488,8 @@ route('POST', '/api/cases/:id/grand-rounds', ({ params, me }) => {
   return caseDetail(c, me);
 });
 
-route('POST', '/api/redeem', ({ me, body }) => {
-  needMe(me);
+route('POST', '/api/redeem', ({ me, body, auth }) => {
+  needMe(me, auth);
   const reward = seed.rewards.find((r) => r.id === body?.rewardId);
   need(reward, 404, 'Reward not found');
   const have = balance(me.id);
@@ -473,13 +500,14 @@ route('POST', '/api/redeem', ({ me, body }) => {
   return publicUser(me);
 });
 
-route('POST', '/api/uploads', ({ body, me }) => {
-  needMe(me);
+route('POST', '/api/uploads', async ({ body, me, auth }) => {
+  needMe(me, auth);
   const m = /^data:(image\/(png|jpe?g|webp|gif));base64,(.+)$/s.exec(body?.dataUrl || '');
   need(m, 400, 'Upload a JPG, PNG, WebP or GIF image');
   const buf = Buffer.from(m[3], 'base64');
   need(buf.length <= 15 * 1024 * 1024, 413, 'Images must be under 15 MB');
   const name = `${crypto.randomBytes(8).toString('hex')}.${m[2] === 'jpeg' ? 'jpg' : m[2]}`;
+  if (store.uploadImage) return { url: await store.uploadImage(name, buf, m[1] === 'image/jpg' ? 'image/jpeg' : m[1]) };
   fs.writeFileSync(path.join(UPLOAD_DIR, name), buf);
   return { url: `/uploads/${name}` };
 });
@@ -516,8 +544,8 @@ const findPost = (pid) => {
   return p;
 };
 
-route('GET', '/api/forum', ({ query, me }) => {
-  needMe(me);
+route('GET', '/api/forum', ({ query, me, auth }) => {
+  needMe(me, auth);
   const topic = query.get('topic') || '';
   const q = norm(query.get('q'));
   const posts = db.posts
@@ -528,13 +556,13 @@ route('GET', '/api/forum', ({ query, me }) => {
   return { topics: seed.FORUM_TOPICS, counts, total: db.posts.length, posts: posts.map((p) => postSummary(p, me)) };
 });
 
-route('GET', '/api/forum/:id', ({ params, me }) => {
-  needMe(me);
+route('GET', '/api/forum/:id', ({ params, me, auth }) => {
+  needMe(me, auth);
   return postDetail(findPost(params.id), me);
 });
 
-route('POST', '/api/forum', ({ body, me }) => {
-  needMe(me);
+route('POST', '/api/forum', ({ body, me, auth }) => {
+  needMe(me, auth);
   const b = body || {};
   const topic = seed.FORUM_TOPICS.includes(b.topic) ? b.topic : 'General';
   let caseId = null;
@@ -549,16 +577,16 @@ route('POST', '/api/forum', ({ body, me }) => {
   return postDetail(p, me);
 });
 
-route('POST', '/api/forum/:id/comments', ({ params, body, me }) => {
-  needMe(me);
+route('POST', '/api/forum/:id/comments', ({ params, body, me, auth }) => {
+  needMe(me, auth);
   const p = findPost(params.id);
   p.comments.push({ id: id('fc'), authorId: me.id, body: text(body?.body, 'A comment', 1, 3000), createdAt: new Date().toISOString() });
   save();
   return postDetail(p, me);
 });
 
-route('POST', '/api/forum/:id/delete', ({ params, me }) => {
-  needMe(me);
+route('POST', '/api/forum/:id/delete', ({ params, me, auth }) => {
+  needMe(me, auth);
   const p = findPost(params.id);
   need(canModerate(p, me), 403, 'Only the author or an editor can delete this post');
   db.posts = db.posts.filter((x) => x !== p);
@@ -566,8 +594,8 @@ route('POST', '/api/forum/:id/delete', ({ params, me }) => {
   return { ok: true };
 });
 
-route('POST', '/api/forum/:id/comments/:cid/delete', ({ params, me }) => {
-  needMe(me);
+route('POST', '/api/forum/:id/comments/:cid/delete', ({ params, me, auth }) => {
+  needMe(me, auth);
   const p = findPost(params.id);
   const c = p.comments.find((x) => x.id === params.cid);
   need(c, 404, 'Comment not found');
@@ -576,6 +604,29 @@ route('POST', '/api/forum/:id/comments/:cid/delete', ({ params, me }) => {
   save();
   return postDetail(p, me);
 });
+
+// ---------- sign-in (Supabase Auth) ----------
+// The apps sign in with Supabase and send the access token; we ask Supabase who it belongs to.
+const tokenCache = new Map();
+async function identify(header) {
+  const token = /^Bearer\s+(.+)$/i.exec(header || '')?.[1];
+  if (!token || !SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) return null;
+  const hit = tokenCache.get(token);
+  if (hit && hit.exp > Date.now()) return hit.user;
+  let res;
+  try {
+    res = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}` } });
+  } catch {
+    throw new HttpError(503, 'Can’t reach the sign-in service. Try again shortly.');
+  }
+  if (res.status === 401 || res.status === 403) return null;
+  if (!res.ok) throw new HttpError(503, 'Sign-in service error. Try again shortly.');
+  const u = await res.json();
+  const user = { id: u.id, email: u.email ?? '' };
+  if (tokenCache.size > 2000) tokenCache.clear();
+  tokenCache.set(token, { user, exp: Date.now() + 60_000 });
+  return user;
+}
 
 // ---------- server ----------
 const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif' };
@@ -600,7 +651,7 @@ function readBody(req) {
 
 const server = http.createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-User-Id');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
 
@@ -625,15 +676,19 @@ const server = http.createServer(async (req, res) => {
       const m = r.re.exec(url.pathname);
       if (!m) continue;
       const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
-      const me = userById(req.headers['x-user-id']) ?? null;
+      const auth = await identify(req.headers.authorization);
+      const me = auth ? userById(auth.id) ?? null : null;
       const body = req.method === 'POST' ? await readBody(req) : null;
-      return send(200, await r.handler({ params, query: url.searchParams, body, me }));
+      const result = await r.handler({ params, query: url.searchParams, body, me, auth });
+      await flush();
+      return send(200, result);
     }
     send(404, { error: 'Not found' });
   } catch (e) {
     if (!(e instanceof HttpError)) console.error(e);
-    send(e.status || 500, { error: e.status ? e.message : 'Server error' });
+    if (dirty) await flush().catch((err) => console.error(err));
+    send(e.status || 500, { error: e.status ? e.message : 'Server error', ...(e.extra ?? {}) });
   }
 });
 
-server.listen(PORT, '0.0.0.0', () => console.log(`GDEx API on http://localhost:${PORT}`));
+server.listen(PORT, '0.0.0.0', () => console.log(`GDEx API on http://localhost:${PORT} · data: ${store.kind} · sign-in: ${SUPABASE_URL ? 'Supabase' : 'not configured'}`));

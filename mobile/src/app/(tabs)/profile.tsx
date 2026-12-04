@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Alert as RNAlert, Platform, View } from 'react-native'
 import ProfileForm from '@/components/ProfileForm'
 import { Alert, Avatar, Button, Card, Eyebrow, H1, H2, Progress, Screen, T, Tag } from '@/components/ui'
-import { api, TOKENS, type Reward } from '@/lib/api'
+import { api, STAFF_ROLES, TOKENS, type Reward } from '@/lib/api'
 import { useSession } from '@/lib/session'
 import { C } from '@/lib/theme'
 
@@ -52,6 +52,10 @@ export default function ProfileScreen() {
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{me.roles.map((r) => <Tag key={r} label={r} />)}</View>
               </View>
             </View>
+            <T style={{ color: C.muted, fontSize: 13 }}>Signed in as {me.email}</T>
+            {me.roles.some((r) => STAFF_ROLES.includes(r)) && !me.staff && (
+              <T style={{ color: C.muted, fontSize: 13 }}>Editor and attending permissions are pending approval by the GDEx team.</T>
+            )}
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {stat(me.tokens, 'tokens')}{stat(me.stats.reviews, 'reviews')}{stat(me.stats.matched, 'matched')}
             </View>

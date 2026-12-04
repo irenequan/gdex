@@ -9,7 +9,7 @@ import LibraryPage from './pages/LibraryPage'
 import ProfilePage from './pages/ProfilePage'
 import ReviewQueuePage from './pages/ReviewQueuePage'
 import SubmitPage from './pages/SubmitPage'
-import WelcomePage from './pages/WelcomePage'
+import WelcomePage, { CreateProfilePage, NewPasswordPage } from './pages/WelcomePage'
 
 function Header() {
   const { me } = useSession()
@@ -42,10 +42,12 @@ function Header() {
 }
 
 function Shell() {
-  const { me, ready, error } = useSession()
-  if (!ready) return null
-  if (error) return <main className="page"><div className="alert error" role="alert">{error}</div></main>
-  if (!me) return <WelcomePage />
+  const { me, status, error, recovering } = useSession()
+  if (status === 'loading') return null
+  if (recovering) return <NewPasswordPage />
+  if (status === 'signedOut') return <WelcomePage />
+  if (status === 'needsProfile') return <CreateProfilePage />
+  if (!me) return <main className="page"><div className="alert error" role="alert">{error ?? 'Something went wrong. Reload the page.'}</div></main>
   return (
     <>
       <Header />

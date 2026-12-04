@@ -1,44 +1,69 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
-import { api, loadUserId, saveUserId, type Me } from './api'
+import { api, type ApiError, type Me, type ProfileInput } from './api'
+import { getSupabase } from './supabase'
+
+/** signedOut: show sign-in. needsProfile: signed in with Supabase but no GDEx profile yet. */
+export type Status = 'loading' | 'signedOut' | 'needsProfile' | 'ready'
 
 interface Session {
+  status: Status
   me: Me | null
-  /** true once we know whether this device has a profile */
+  /** the signed-in email, also known before the profile exists */
+  email: string | null
+  /** true once we know whether someone is signed in */
   ready: boolean
   error: string | null
   refresh: () => Promise<void>
-  signIn: (id: string) => Promise<void>
+  createProfile: (p: ProfileInput) => Promise<void>
   signOut: () => Promise<void>
 }
 
 const Ctx = createContext<Session | null>(null)
 
 export function SessionProvider({ children }: { children: ReactNode }) {
+  const [status, setStatus] = useState<Status>('loading')
   const [me, setMe] = useState<Me | null>(null)
-  const [ready, setReady] = useState(false)
+  const [email, setEmail] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const refresh = useCallback(async () => {
     try {
-      setMe(await api.me())
-      setError(null)
+      const sb = await getSupabase()
+      const session = (await sb.auth.getSession()).data.session
+      if (!session) { setMe(null); setEmail(null); setStatus('signedOut'); setError(null); return }
+      setEmail(session.user.email ?? null)
+      const profile = await api.me()
+      setMe(profile); setStatus('ready'); setError(null)
     } catch (e) {
-      const status = (e as { status?: number }).status
-      if (status === 401) { await saveUserId(null); setMe(null) }
-      else setError((e as Error).message)
-    } finally {
-      setReady(true)
+      const err = e as ApiError
+      if (err.needsProfile) { setMe(null); setStatus('needsProfile'); setError(null) }
+      else if (err.status === 401) { setMe(null); setStatus('signedOut') }
+      else { setError(err.message); setStatus((s) => (s === 'loading' ? 'signedOut' : s)) }
     }
   }, [])
 
   useEffect(() => {
-    loadUserId().then((id) => (id ? refresh() : setReady(true)))
+    let unsubscribe = () => {}
+    getSupabase()
+      .then((sb) => {
+        const { data } = sb.auth.onAuthStateChange((event) => {
+          // Token refreshes don't change who is signed in. Defer: Supabase asks for no awaits inside this callback.
+          if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED' || event === 'INITIAL_SESSION') setTimeout(refresh, 0)
+        })
+        unsubscribe = () => data.subscription.unsubscribe()
+      })
+      .catch((e) => { setError((e as Error).message); setStatus('signedOut') })
+    return () => unsubscribe()
   }, [refresh])
 
-  const signIn = async (id: string) => { await saveUserId(id); await refresh() }
-  const signOut = async () => { await saveUserId(null); setMe(null) }
+  const createProfile = async (p: ProfileInput) => { await api.register(p); await refresh() }
+  const signOut = async () => { await (await getSupabase()).auth.signOut(); setMe(null); setStatus('signedOut') }
 
-  return <Ctx.Provider value={{ me, ready, error, refresh, signIn, signOut }}>{children}</Ctx.Provider>
+  return (
+    <Ctx.Provider value={{ status, me, email, ready: status !== 'loading', error, refresh, createProfile, signOut }}>
+      {children}
+    </Ctx.Provider>
+  )
 }
 
 export function useSession() {

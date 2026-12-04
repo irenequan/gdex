@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { ROLES, type ProfileInput } from '../api'
+import { ROLES, STAFF_ROLES, type ProfileInput } from '../api'
 
 export default function ProfileForm({ initial, submitLabel, onSubmit, onCancel }: {
   initial?: Partial<ProfileInput>
@@ -34,6 +34,9 @@ export default function ProfileForm({ initial, submitLabel, onSubmit, onCancel }
             </label>
           ))}
         </div>
+        {p.roles.some((r) => STAFF_ROLES.includes(r)) && (
+          <p className="muted" style={{ margin: '10px 0 0', fontSize: 13 }}>Editor and attending permissions (accepting and verifying cases) are switched on by the GDEx team after they confirm your role.</p>
+        )}
       </fieldset>
       <div className="grid-2">
         <label className="field">Institution
