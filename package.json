@@ -1,0 +1,12 @@
+{
+  "name": "gdex",
+  "private": true,
+  "description": "Global Dermatology Exchange (GDEx): web + mobile apps with a shared API",
+  "scripts": {
+    "server": "node server/index.mjs",
+    "web": "npm --prefix web run dev",
+    "mobile": "npm --prefix mobile start",
+    "reset-data": "rm -rf server/data server/uploads/*"
+  },
+  "engines": { "node": ">=20" }
+}
