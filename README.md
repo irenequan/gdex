@@ -44,6 +44,14 @@ npm run mobile
 
 `npm run reset-data` (with the server stopped) resets the local `server/data` file; it does not touch Supabase.
 
+## Put it online (Render + Netlify)
+
+- **Server on Render** (free): Render → New → **Blueprint** → this repo. It reads [render.yaml](render.yaml); enter `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` and `GDEX_STAFF_EMAILS` when asked. Free services sleep when idle (first request then takes ~30 s).
+- **Website on Netlify** (free): Netlify → Add new project → Import from GitHub → this repo. It reads [netlify.toml](netlify.toml); add the environment variable `API_URL` = your Render address (e.g. `https://gdex-api.onrender.com`). Netlify forwards `/api`, `/samples` and `/uploads` there.
+- **Supabase**: Authentication → URL Configuration → Site URL = the Netlify address; add `https://<your-site>.netlify.app/**` to Redirect URLs.
+- **Only one server per database**: once Render is live, don't run `npm run server` against the same Supabase project at the same time (or clear `SUPABASE_SECRET_KEY` in your local `.env` to use the local file).
+- **Phone app** against the hosted server: start Expo with `EXPO_PUBLIC_API_URL=https://<your-service>.onrender.com npm run mobile`.
+
 ## Trying the flow
 
 Sign in with a one-time code sent to your email, or with an email and password (with a forgot-password code). New accounts then create a profile (name, one or more roles, institution, country). Editor and Dermatopathology attending permissions only take effect for emails listed in `GDEX_STAFF_EMAILS` in `.env`.

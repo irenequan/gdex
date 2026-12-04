@@ -13,3 +13,6 @@ server/uploads/
 .claude/settings.local.json
 
 .DS_Store
+
+# generated at Netlify build time
+web/public/_redirects

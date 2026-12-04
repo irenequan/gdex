@@ -1,0 +1,11 @@
+# Netlify settings for the GDEx website (web/).
+# The site forwards /api, /samples and /uploads to the GDEx server on Render, so the
+# browser only ever talks to the Netlify address. Set API_URL in Netlify:
+# Site configuration -> Environment variables -> API_URL = https://<your-service>.onrender.com
+[build]
+  base = "web"
+  command = "node ../scripts/netlify-redirects.mjs && npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

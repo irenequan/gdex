@@ -1,0 +1,22 @@
+# Render Blueprint for the GDEx API server (https://render.com/docs/blueprint-spec).
+# Render -> New -> Blueprint -> pick this repo. Fill in the secret values when asked.
+services:
+  - type: web
+    name: gdex-api
+    runtime: node
+    plan: free
+    buildCommand: echo "No build step; the server has no dependencies"
+    startCommand: node server/index.mjs
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: GDEX_STAFF_EMAILS
+        sync: false
