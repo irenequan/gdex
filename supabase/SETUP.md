@@ -21,34 +21,14 @@ Dashboard → **SQL Editor** → **New query** → paste all of [`schema.sql`](s
 
 Dashboard → **Authentication**:
 
-- **Sign In / Providers → Email**: Email enabled, **Confirm email** on. Set **Email OTP length** to 6 if the option is shown.
-- **URL Configuration**: **Site URL** `http://localhost:5173` for now (change it when the site has a real address), and under **Redirect URLs** add `http://localhost:5173/**`. Links in emails go back to these addresses; codes work everywhere, including the phone app.
-- **Emails → Templates**: GDEx asks people to type a 6-digit code, so each of these templates must include `{{ .Token }}`. Replace the message body of each with the text below (keep the subject or use the one shown).
+- **Sign In / Providers → Email**: Email enabled. GDEx signs people in with an email and password.
+  - **Confirm email off**: new accounts can sign in straight away and no email is needed. Anyone can then register with any address, so don't put an email in `GDEX_STAFF_EMAILS` before that person has created their account.
+  - **Confirm email on**: new accounts must click a confirmation link first. Only turn this on once emails are delivered reliably (see the email note below).
+- **URL Configuration**: **Site URL** is the website's address (`https://gdex.netlify.app`, or `http://localhost:5173` when testing on your Mac). Under **Redirect URLs** add `https://gdex.netlify.app/**` and `http://localhost:5173/**`. Confirmation and password-reset links go back to these addresses.
 
-**Magic Link** (used by "Email me a code"). Subject: `Your GDEx sign-in code`
-```html
-<h2>Your GDEx sign-in code</h2>
-<p>Enter this code in Global Dermatology Exchange:</p>
-<p style="font-size:28px;font-weight:bold;letter-spacing:6px">{{ .Token }}</p>
-<p>It expires in one hour. If you didn't ask for it, you can ignore this email.</p>
-```
+To give an existing account a password without email (for example one made with an email link earlier), run `node scripts/set-password.mjs <email>` from the project root and type the password when asked. It also marks the email confirmed.
 
-**Confirm signup** (used when creating an account with a password). Subject: `Confirm your GDEx account`
-```html
-<h2>Confirm your GDEx account</h2>
-<p>Enter this code in Global Dermatology Exchange to confirm your email:</p>
-<p style="font-size:28px;font-weight:bold;letter-spacing:6px">{{ .Token }}</p>
-```
-
-**Reset Password**. Subject: `Reset your GDEx password`
-```html
-<h2>Reset your GDEx password</h2>
-<p>Enter this code in Global Dermatology Exchange, then choose a new password:</p>
-<p style="font-size:28px;font-weight:bold;letter-spacing:6px">{{ .Token }}</p>
-<p>If you didn't ask for this, you can ignore this email.</p>
-```
-
-**Email limits:** Supabase's built-in email sender only sends a few emails per hour and only for testing. Before inviting colleagues, set up a real email service under **Authentication → Emails → SMTP Settings** (for example Resend, Postmark or your institution's SMTP).
+**Email limits:** Supabase's built-in email sender only sends a few emails per hour and only for testing. Resend's test sender (`onboarding@resend.dev`) only delivers to the email of the Resend account owner; to email anyone else, verify a domain in Resend. Before inviting colleagues, set up a real email service under **Authentication → Emails → SMTP Settings** (for example Resend, Postmark or your institution's SMTP).
 
 ## 4. Start the server
 

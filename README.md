@@ -21,7 +21,7 @@ export PATH="$HOME/.local/share/node22/bin:$PATH"
 
 ## Supabase (database and sign-in)
 
-Sign-in and data use [Supabase](https://supabase.com). Follow [supabase/SETUP.md](supabase/SETUP.md) once: it covers the `.env` file (copy [.env.example](.env.example)), creating the tables, and the email templates for sign-in codes. Without `SUPABASE_SECRET_KEY` the server keeps data in `server/data/db.json`, but sign-in always needs `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
+Sign-in and data use [Supabase](https://supabase.com). Follow [supabase/SETUP.md](supabase/SETUP.md) once: it covers the `.env` file (copy [.env.example](.env.example)), creating the tables, and the sign-in settings. Without `SUPABASE_SECRET_KEY` the server keeps data in `server/data/db.json`, but sign-in always needs `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
 
 ## Run
 
@@ -54,7 +54,7 @@ npm run mobile
 
 ## Trying the flow
 
-Sign in with a one-time code sent to your email, or with an email and password (with a forgot-password code). New accounts then create a profile (name, one or more roles, institution, country). Editor and Dermatopathology attending permissions only take effect for emails listed in `GDEX_STAFF_EMAILS` in `.env`.
+Sign in with an email and password; "New here? Create an account" makes one. New accounts then create a profile (name, one or more roles, institution, country). Editor and Dermatopathology attending permissions only take effect for emails listed in `GDEX_STAFF_EMAILS` in `.env`. To set a password on an existing account without email (for example one made earlier with an email link), run `node scripts/set-password.mjs <email>` from the project root and type the new password when asked.
 
 1. A **Clinician** submits a case. It waits in *Editor check*.
 2. An **Editor** or **Dermatopathology attending** accepts it (submitter +5). An attending can later verify the diagnosis (+5 for the attending, +2 for each reviewer whose diagnosis matches) and send it to grand rounds (submitter +2).
@@ -81,4 +81,4 @@ These images are for this pilot only: get UPCH / Gorgas Course permission before
 
 ## Not done yet
 
-A real email service for sign-in codes (Supabase SMTP settings), a business associate agreement before any patient data, push notifications, and app-store builds (`npx eas-cli build` from `mobile/`). Uploaded images are not scanned for identifying details: the de-identification checklist relies on the submitter.
+A working email service (Supabase SMTP settings) so new accounts can confirm their email and forgotten passwords can be reset by email, a business associate agreement before any patient data, push notifications, and app-store builds (`npx eas-cli build` from `mobile/`). Uploaded images are not scanned for identifying details: the de-identification checklist relies on the submitter.
