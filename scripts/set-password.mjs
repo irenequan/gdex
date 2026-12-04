@@ -5,11 +5,23 @@
 //   node scripts/set-password.mjs someone@example.org
 //
 // It asks for the new password in the terminal (the characters aren't shown).
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+if (typeof fetch !== 'function') {
+  console.error(`This script needs Node 18 or newer (this is ${process.version}). On this Mac run:\n  ~/.local/share/node22/bin/node scripts/set-password.mjs <email>`);
+  process.exit(1);
+}
+
+// Read .env by hand (process.loadEnvFile needs Node 20.12+). Values already in the environment win.
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-try { process.loadEnvFile(path.join(root, '.env')); } catch { /* use the environment as is */ }
+try {
+  for (const line of fs.readFileSync(path.join(root, '.env'), 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
+    if (m && !(m[1] in process.env)) process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+  }
+} catch { /* no .env: use the environment as is */ }
 
 const url = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
 const key = process.env.SUPABASE_SECRET_KEY || '';
