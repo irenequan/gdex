@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact us · GDEx</title>
+  <meta name="description" content="Send the GDEx team a message.">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Poppins:wght@700&display=swap">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/" aria-label="GDEx home">
+      <img src="/assets/globe-mark-white.svg" alt="">
+      <span class="brand-name">DE<span>x</span></span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="/">Home</a>
+      <a href="/about.html">About us</a>
+      <a href="/grand-rounds.html">Global Grand Rounds</a>
+      <a href="/dermpath-app.html">DermPath App</a>
+      <a href="/contact.html" aria-current="page">Contact us</a>
+      <a class="cta" href="https://gdex-path.netlify.app">Open the app</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+
+<section class="page-hero">
+  <div class="wrap">
+    <p class="eyebrow">Contact us</p>
+    <h1>Get in touch</h1>
+    <p class="lede">Questions about Grand Rounds, mentorship or the app? Send us a message and a member of the team will reply by email.</p>
+  </div>
+</section>
+<section class="section tight">
+  <div class="wrap" style="max-width:820px">
+    <div class="card">
+<form class="form" name="contact" method="POST" action="/thanks.html" data-netlify="true" netlify-honeypot="company">
+  <input type="hidden" name="form-name" value="contact">
+  <p class="hidden-field"><label>Leave this empty <input name="company" tabindex="-1" autocomplete="off"></label></p>
+  <div class="row">
+    <div class="field"><label for="contact-name">Name</label><input id="contact-name" name="name" autocomplete="name" required></div>
+    <div class="field"><label for="contact-email">Email</label><input id="contact-email" name="email" type="email" autocomplete="email" required></div>
+  </div>
+  <div class="field"><label for="contact-topic">Topic</label>
+    <select id="contact-topic" name="topic">
+      <option>General question</option>
+      <option>Global Grand Rounds</option>
+      <option>Mentorship</option>
+      <option>DermPath App</option>
+      <option>Partnering with GDEx</option>
+    </select></div>
+  <div class="field"><label for="contact-message">Message</label><textarea id="contact-message" name="message" required></textarea></div>
+  <button class="btn pink" type="submit">Send message</button>
+</form>
+    </div>
+  </div>
+</section>
+<script>
+  // Preselect the topic when a page links here with ?topic=...
+  const t = new URLSearchParams(location.search).get('topic')
+  const sel = document.getElementById('contact-topic')
+  if (t && [...sel.options].some(o => o.value === t)) sel.value = t
+</script>
+</main>
+<footer class="footer">
+  <div class="footer-inner">
+    <div>
+      <a class="brand" href="/" aria-label="GDEx home">
+        <img src="/assets/globe-mark-white.svg" alt="">
+        <span class="brand-name">DE<span>x</span></span>
+      </a>
+      <p>Global Dermatology Exchange. A network for dermatology and dermatopathology education across borders.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="/">Home</a>
+      <a href="/about.html">About us</a>
+      <a href="/grand-rounds.html">Global Grand Rounds</a>
+      <a href="/dermpath-app.html">DermPath App</a>
+      <a href="/contact.html">Contact us</a>
+      <a href="https://gdex-path.netlify.app">DermPath App ↗</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# Netlify settings for the GDEx main website (this folder).
+# Plain HTML, no build step. Forms on about.html and contact.html are collected by Netlify Forms.
+[build]
+  publish = "."
+  command = ""

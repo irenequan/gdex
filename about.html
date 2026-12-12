@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About us · GDEx</title>
+  <meta name="description" content="Meet the GDEx team and find out how to join.">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Poppins:wght@700&display=swap">
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/" aria-label="GDEx home">
+      <img src="/assets/globe-mark-white.svg" alt="">
+      <span class="brand-name">DE<span>x</span></span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="/">Home</a>
+      <a href="/about.html" aria-current="page">About us</a>
+      <a href="/grand-rounds.html">Global Grand Rounds</a>
+      <a href="/dermpath-app.html">DermPath App</a>
+      <a href="/contact.html">Contact us</a>
+      <a class="cta" href="https://gdex-path.netlify.app">Open the app</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+
+<section class="page-hero">
+  <div class="wrap">
+    <p class="eyebrow">About us</p>
+    <h1>Who we are</h1>
+    <p class="lede">GDEx started as a student project to make dermatology training less dependent on where you happen to study. It is run by trainees, with guidance from faculty.</p>
+  </div>
+</section>
+
+<section class="section tight" id="team">
+  <div class="wrap">
+    <div class="head"><h2>Our team</h2></div>
+    <div class="team">
+      <div class="card person">
+        <span class="avatar" aria-hidden="true">LZ</span>
+        <span class="role">Faculty advisor</span>
+        <h3>Dr. Lida Zheng</h3>
+      </div>
+      <div class="card person">
+        <span class="avatar" aria-hidden="true">IQ</span>
+        <span class="role">Co-founder</span>
+        <h3>Irene Quan</h3>
+      </div>
+      <div class="card person">
+        <span class="avatar" aria-hidden="true">AV</span>
+        <span class="role">Co-founder</span>
+        <h3>Aditi Valada</h3>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="join">
+  <div class="wrap grid-2">
+    <div>
+      <p class="eyebrow">Join the team!</p>
+      <h2>Help us build GDEx</h2>
+      <p class="lede">We are looking for people to host Grand Rounds sessions, mentor trainees, review cases in the app and help run the network. Tell us a little about yourself and we will be in touch.</p>
+    </div>
+    <div class="card">
+<form class="form" name="join" method="POST" action="/thanks.html" data-netlify="true" netlify-honeypot="company">
+  <input type="hidden" name="form-name" value="join">
+  <p class="hidden-field"><label>Leave this empty <input name="company" tabindex="-1" autocomplete="off"></label></p>
+  <div class="row">
+    <div class="field"><label for="join-name">Name</label><input id="join-name" name="name" autocomplete="name" required></div>
+    <div class="field"><label for="join-email">Email</label><input id="join-email" name="email" type="email" autocomplete="email" required></div>
+  </div>
+  <div class="row">
+    <div class="field"><label for="join-role">Your role</label>
+      <select id="join-role" name="role" required>
+        <option value="">Choose one</option>
+        <option>Medical student</option>
+        <option>Resident</option>
+        <option>Fellow</option>
+        <option>Faculty</option>
+        <option>Other</option>
+      </select></div>
+    <div class="field"><label for="join-institution">Institution</label><input id="join-institution" name="institution" autocomplete="organization"></div>
+  </div>
+  <div class="field"><label for="join-interest">How would you like to help?</label>
+    <select id="join-interest" name="interest">
+      <option>Global Grand Rounds</option>
+      <option>Mentorship</option>
+      <option>DermPath App</option>
+      <option>Not sure yet</option>
+    </select></div>
+  <div class="field"><label for="join-message">Tell us about yourself</label><textarea id="join-message" name="message"></textarea></div>
+  <button class="btn pink" type="submit">Send</button>
+</form>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="footer">
+  <div class="footer-inner">
+    <div>
+      <a class="brand" href="/" aria-label="GDEx home">
+        <img src="/assets/globe-mark-white.svg" alt="">
+        <span class="brand-name">DE<span>x</span></span>
+      </a>
+      <p>Global Dermatology Exchange. A network for dermatology and dermatopathology education across borders.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="/">Home</a>
+      <a href="/about.html">About us</a>
+      <a href="/grand-rounds.html">Global Grand Rounds</a>
+      <a href="/dermpath-app.html">DermPath App</a>
+      <a href="/contact.html">Contact us</a>
+      <a href="https://gdex-path.netlify.app">DermPath App ↗</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
