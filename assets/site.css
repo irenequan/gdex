@@ -36,7 +36,7 @@ a:hover { color: var(--ink); }
 .topbar { position: sticky; top: 0; z-index: 20; background: var(--night); color: var(--white); box-shadow: 0 6px 24px rgba(37,28,48,.18); }
 .topbar-inner { max-width: 1200px; margin: 0 auto; padding: 12px 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
 .brand { display: inline-flex; align-items: center; gap: 2px; text-decoration: none; color: var(--white); margin-right: auto; border-radius: 8px; }
-.brand img { width: 40px; height: 40px; }
+.brand img { height: 46px; width: auto; }
 .brand-name { font-family: 'Poppins', 'Outfit', sans-serif; font-weight: 700; font-size: 26px; line-height: 1; letter-spacing: -0.01em; }
 .brand-name span { color: var(--lilac); }
 .brand:hover { color: var(--white); }
@@ -97,7 +97,7 @@ h3 { font-size: 22px; font-weight: 500; letter-spacing: -0.01em; }
 
 /* mission band */
 .band { background: var(--night); color: var(--white); border-radius: 32px; padding: 56px; display: grid; grid-template-columns: auto 1fr; gap: 40px; align-items: center; }
-.band img { width: 120px; }
+.band img { height: 140px; width: auto; }
 .band p { margin: 0; font-size: clamp(20px, 2.2vw, 26px); line-height: 1.45; font-weight: 300; }
 .band .eyebrow { color: var(--lilac); }
 
@@ -155,7 +155,7 @@ h3 { font-size: 22px; font-weight: 500; letter-spacing: -0.01em; }
   .hero-grid, .grid-3, .grid-2, .sessions, .steps, .team, .band { grid-template-columns: 1fr; }
   .hero-art { max-width: 520px; }
   .band { padding: 36px 28px; }
-  .band img { width: 80px; }
+  .band img { height: 96px; width: auto; }
   .form .row { grid-template-columns: 1fr; }
   .section { padding: 52px 0; }
 }
